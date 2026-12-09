@@ -9,7 +9,7 @@ Rails.application.config.ai.anthropic_api_key = ENV.fetch("ANTHROPIC_API_KEY", n
 # Generation settings
 Rails.application.config.ai.max_retries = ENV.fetch("MAX_GENERATION_RETRIES", "3").to_i
 Rails.application.config.ai.timeout = ENV.fetch("GENERATION_TIMEOUT_SECONDS", "30").to_i
-Rails.application.config.ai.default_model = ENV.fetch("ANTHROPIC_MODEL", "claude-3-5-sonnet-20241022")
+Rails.application.config.ai.default_model = ENV.fetch("ANTHROPIC_MODEL", "claude-sonnet-4-6")
 Rails.application.config.ai.default_max_tokens = ENV.fetch("DEFAULT_MAX_TOKENS", "4096").to_i
 Rails.application.config.ai.default_temperature = ENV.fetch("DEFAULT_TEMPERATURE", "0.7").to_f
 
