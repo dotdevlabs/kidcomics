@@ -48,19 +48,21 @@ class SentryInitializerTest < ActiveSupport::TestCase
 
     captured = nil
     Sentry.define_singleton_method(:init) do |&block|
-      config = OpenStruct.new
+      config = Sentry::Configuration.new
       block&.call(config)
       captured = config
     end
     load INITIALIZER_PATH
 
     assert_not_nil captured, "Sentry.init was not called"
-    assert_equal "https://test@sentry.io/123", captured.dsn
+    assert_equal "https://test@sentry.io/123", captured.dsn.to_s
     assert_equal Rails.env.to_s, captured.environment
     assert_equal "deadbeef", captured.release
     assert_equal false, captured.send_default_pii
     assert_equal 1.0, captured.sample_rate
     assert captured.traces_sample_rate <= 0.1
+    assert_equal [ (301..303), (305..399), (401..404) ], captured.trace_ignore_status_codes
+    assert_nil captured.before_send_log.call(Object.new)
     assert_respond_to captured.before_send, :call
   end
 
@@ -80,7 +82,7 @@ class SentryInitializerTest < ActiveSupport::TestCase
       cookies: { "session_id" => "abc123" },
       data: { "password" => "hunter2", "username" => "alice", "token" => "xyz" }
     )
-    event = OpenStruct.new(request: request)
+    event = OpenStruct.new(request: request, contexts: {})
 
     result = captured_before_send.call(event, {})
 
@@ -90,5 +92,20 @@ class SentryInitializerTest < ActiveSupport::TestCase
     assert_not result.request.data.key?("password"), "password param must be stripped"
     assert_not result.request.data.key?("token"), "token param must be stripped"
     assert result.request.data.key?("username"), "Non-sensitive params must be retained"
+  end
+
+  test "error and transaction events omit job payload size and retain queue latency" do
+    ENV["SENTRY_DSN"] = "https://test@sentry.io/123"
+    config = Sentry::Configuration.new
+    Sentry.define_singleton_method(:init) { |&block| block.call(config) }
+    load INITIALIZER_PATH
+
+    [ config.before_send, config.before_send_transaction ].each do |callback|
+      trace_data = { "messaging.message.body.size" => 512, "messaging.message.receive.latency" => 12 }
+      event = OpenStruct.new(request: nil, contexts: { trace: { data: trace_data } })
+
+      assert_same event, callback.call(event, {})
+      assert_equal({ "messaging.message.receive.latency" => 12 }, trace_data)
+    end
   end
 end
