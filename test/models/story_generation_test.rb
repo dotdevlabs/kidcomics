@@ -47,6 +47,7 @@ class StoryGenerationTest < ActiveSupport::TestCase
     @story_generation.update!(status: :generating_illustrations)
     assert @story_generation.status_generating_illustrations?
 
+    create_completed_page
     @story_generation.update!(status: :completed)
     assert @story_generation.status_completed?
 
@@ -68,12 +69,7 @@ class StoryGenerationTest < ActiveSupport::TestCase
   end
 
   test "should return correct completed_pages" do
-    PageGeneration.create!(
-      story_generation: @story_generation,
-      book: @book,
-      page_number: 1,
-      status: :completed
-    )
+    create_completed_page
     PageGeneration.create!(
       story_generation: @story_generation,
       book: @book,
@@ -91,12 +87,7 @@ class StoryGenerationTest < ActiveSupport::TestCase
       page_number: 1,
       status: :failed
     )
-    PageGeneration.create!(
-      story_generation: @story_generation,
-      book: @book,
-      page_number: 2,
-      status: :completed
-    )
+    create_completed_page(number: 2)
 
     assert_equal 1, @story_generation.failed_pages
   end
@@ -104,12 +95,7 @@ class StoryGenerationTest < ActiveSupport::TestCase
   test "should calculate progress_percentage correctly" do
     assert_equal 0, @story_generation.progress_percentage
 
-    PageGeneration.create!(
-      story_generation: @story_generation,
-      book: @book,
-      page_number: 1,
-      status: :completed
-    )
+    create_completed_page
     PageGeneration.create!(
       story_generation: @story_generation,
       book: @book,
@@ -121,6 +107,7 @@ class StoryGenerationTest < ActiveSupport::TestCase
   end
 
   test "mark_as_completed! should update status and completed_at" do
+    create_completed_page
     freeze_time do
       @story_generation.mark_as_completed!
 
@@ -141,29 +128,14 @@ class StoryGenerationTest < ActiveSupport::TestCase
   end
 
   test "all_pages_completed? should return true when all pages are completed" do
-    PageGeneration.create!(
-      story_generation: @story_generation,
-      book: @book,
-      page_number: 1,
-      status: :completed
-    )
-    PageGeneration.create!(
-      story_generation: @story_generation,
-      book: @book,
-      page_number: 2,
-      status: :completed
-    )
+    create_completed_page
+    create_completed_page(number: 2)
 
     assert @story_generation.all_pages_completed?
   end
 
   test "all_pages_completed? should return false when some pages are not completed" do
-    PageGeneration.create!(
-      story_generation: @story_generation,
-      book: @book,
-      page_number: 1,
-      status: :completed
-    )
+    create_completed_page
     PageGeneration.create!(
       story_generation: @story_generation,
       book: @book,
@@ -172,6 +144,17 @@ class StoryGenerationTest < ActiveSupport::TestCase
     )
 
     assert_not @story_generation.all_pages_completed?
+    assert_raises(ActiveRecord::RecordInvalid) { @story_generation.mark_as_completed! }
+    assert @story_generation.reload.status_pending?
+  end
+
+  test "legacy completed pages without stored illustrations do not complete a story" do
+    page = @story_generation.page_generations.create!(book: @book, page_number: 1)
+    page.update_columns(status: :completed)
+
+    assert_not @story_generation.all_pages_completed?
+    assert_equal 0, @story_generation.completed_pages
+    assert_raises(ActiveRecord::RecordInvalid) { @story_generation.mark_as_completed! }
   end
 
   test "has_failures? should return true when there are failed pages" do
@@ -186,12 +169,7 @@ class StoryGenerationTest < ActiveSupport::TestCase
   end
 
   test "has_failures? should return false when there are no failed pages" do
-    PageGeneration.create!(
-      story_generation: @story_generation,
-      book: @book,
-      page_number: 1,
-      status: :completed
-    )
+    create_completed_page
 
     assert_not @story_generation.has_failures?
   end
@@ -224,10 +202,9 @@ class StoryGenerationTest < ActiveSupport::TestCase
   end
 
   test "should scope completed correctly" do
-    completed = StoryGeneration.create!(
-      book: @book,
-      status: :completed
-    )
+    completed = @story_generation
+    create_completed_page
+    completed.mark_as_completed!
     pending = StoryGeneration.create!(
       book: @book,
       status: :pending
@@ -242,10 +219,9 @@ class StoryGenerationTest < ActiveSupport::TestCase
       book: @book,
       status: :failed
     )
-    completed = StoryGeneration.create!(
-      book: @book,
-      status: :completed
-    )
+    completed = @story_generation
+    create_completed_page
+    completed.mark_as_completed!
 
     assert_includes StoryGeneration.failed, failed
     assert_not_includes StoryGeneration.failed, completed
@@ -256,7 +232,9 @@ class StoryGenerationTest < ActiveSupport::TestCase
     analyzing = StoryGeneration.create!(book: @book, status: :analyzing_drawings)
     generating_story = StoryGeneration.create!(book: @book, status: :generating_story)
     generating_illustrations = StoryGeneration.create!(book: @book, status: :generating_illustrations)
-    completed = StoryGeneration.create!(book: @book, status: :completed)
+    completed = @story_generation
+    create_completed_page
+    completed.mark_as_completed!
     failed = StoryGeneration.create!(book: @book, status: :failed)
 
     in_progress = StoryGeneration.in_progress
@@ -266,5 +244,17 @@ class StoryGenerationTest < ActiveSupport::TestCase
     assert_includes in_progress, generating_illustrations
     assert_not_includes in_progress, completed
     assert_not_includes in_progress, failed
+  end
+
+  private
+
+  def create_completed_page(number: 1)
+    page = @story_generation.page_generations.create!(book: @book, page_number: number)
+    content = PageContent.new(
+      "narration" => "A new adventure", "dialogue" => [],
+      "panel_layout" => { "type" => "full_page" }, "illustration_prompt" => "A forest"
+    )
+    image = RenderedPageImage.new(file_fixture("rendered_page.png").binread)
+    page.mark_as_completed!(content: content, image_blob: image.upload!, generation_time: 1, cost_cents: 0)
   end
 end

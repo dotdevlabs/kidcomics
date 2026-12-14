@@ -31,7 +31,7 @@ module AI
     end
 
     def show
-      @page_generations = @story_generation.page_generations.ordered
+      @page_generations = @story_generation.page_generations.ordered.with_attached_rendered_image
     end
 
     private

@@ -2,6 +2,8 @@
 
 module AI
   class StoryOutlineGeneratorService
+    class InvalidOutline < StandardError; end
+
     def initialize(story_generation:)
       @story_generation = story_generation
       @client = AnthropicClientService.new
@@ -14,12 +16,6 @@ module AI
       character_summaries = gather_character_summaries
       outline_data = generate_story_outline(character_summaries)
       save_outline(outline_data)
-
-      @story_generation
-    rescue AnthropicClientService::APIError => e
-      @story_generation.mark_as_failed!("Story generation failed: #{e.message}")
-      Rails.logger.error("Story outline generation failed: #{e.message}")
-      raise
     end
 
     private
@@ -59,46 +55,31 @@ module AI
     end
 
     def parse_outline_response(text)
-      # Try to extract JSON from the response
-      json_match = text.match(/\{.*\}/m)
-      return nil unless json_match
-
-      JSON.parse(json_match[0])
-    rescue JSON::ParserError => e
-      Rails.logger.error("Failed to parse outline response: #{e.message}")
-      # Return a basic structure if parsing fails
-      {
-        "title" => "Untitled Story",
-        "total_pages" => 6,
-        "outline" => text,
-        "pages" => []
-      }
+      json = text.to_s.strip
+      json = json.delete_prefix("```json").delete_suffix("```").strip if json.start_with?("```json") && json.end_with?("```")
+      outline = JSON.parse(json)
+      pages = outline["pages"] if outline.is_a?(Hash)
+      page = pages.first if pages.is_a?(Array) && pages.length == 1
+      unless page.is_a?(Hash) && page["page_number"] == 1 && PageContent.text?(page["scene_description"]) &&
+          PageContent.text?(outline["outline"])
+        raise InvalidOutline, "The text provider did not return a valid one-page story outline."
+      end
+      outline
+    rescue JSON::ParserError
+      raise InvalidOutline, "The text provider did not return valid story outline JSON."
     end
 
     def save_outline(outline_data)
-      return unless outline_data
-
-      @story_generation.update!(
-        story_outline: outline_data["outline"],
-        character_data: {
-          title: outline_data["title"],
-          total_pages: outline_data["total_pages"]
-        }
-      )
-
-      # Create page generation records
-      create_page_generations(outline_data["pages"])
-    end
-
-    def create_page_generations(pages_data)
-      return if pages_data.blank?
-
-      pages_data.each do |page_data|
-        PageGeneration.create!(
-          story_generation: @story_generation,
+      page_data = outline_data.fetch("pages").first
+      @story_generation.transaction do
+        @story_generation.update!(
+          story_outline: outline_data["outline"],
+          character_data: { title: outline_data["title"], total_pages: 1 },
+          status: :generating_illustrations
+        )
+        @story_generation.page_generations.create!(
           book: @story_generation.book,
-          page_number: page_data["page_number"],
-          status: :pending,
+          page_number: 1,
           prompt: page_data["scene_description"],
           panel_layout: {
             characters: page_data["characters"] || [],

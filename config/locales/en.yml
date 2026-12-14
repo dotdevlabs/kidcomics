@@ -109,14 +109,20 @@ en:
     page_generations:
       show:
         back: Back to Story Generation
-        cancel: Cancel
+        character_label: Character
         dialogue_label: Dialogue
-        illustration_prompt_label: Illustration Prompt
+        full_page: Full page
+        illustration_alt: Illustration for page %{number}
+        illustration_unavailable: The saved illustration is unavailable.
+        layout_label: Layout
         narration_label: Narration
-        no_dialogue: No dialogue for this page.
         page_title: Page %{number}
-        regenerate: Regenerate Page
-        save: Save Changes
+        rendering: Rendering the illustration…
+        retry: Retry illustration
+        save: Save changes
+        speech_label: Line
+        split_horizontal: Horizontal split
+        split_vertical: Vertical split
     story_generations:
       new:
         add_drawings: Add Drawings
@@ -124,9 +130,8 @@ en:
         generate: Generate Story
         how_1: AI analyzes your drawings to identify characters and art style
         how_2: Generates a story based on your description
-        how_3: Creates illustrated pages with dialogue and narration
-        how_4: You can edit and regenerate any page after generation
-        how_5: Generation typically takes 2-5 minutes
+        how_3: Creates one illustrated page with dialogue and narration
+        how_4: You can edit the page after generation
         how_title: How it works
         no_drawings_body: You need to upload at least one drawing before generating
           a story.
@@ -154,8 +159,8 @@ en:
         outline_title: Story Outline
         page_number: Page %{number}
         pages_title: Generated Pages
+        preview: Open page
         progress: Progress
-        regenerate: Regenerate
         retry: Retry Generation
         status_title: Generation Status
         title: Story Generation

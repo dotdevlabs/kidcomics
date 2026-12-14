@@ -45,6 +45,14 @@ Or prepare the database (create if needed):
 bin/rails db:prepare
 ```
 
+## AI page rendering
+
+Set `ANTHROPIC_API_KEY` for story and page text and `IMAGE_PROVIDER_API_KEY` for illustrations. The image provider must support the OpenAI-compatible `POST /v1/images/edits` multipart API with original JPEG, PNG or WebP reference images and return a base64-encoded PNG. Set `IMAGE_PROVIDER_BASE_URL` to the HTTPS provider origin if it differs from `https://api.openai.com`, and `IMAGE_PROVIDER_MODEL` if it differs from `gpt-image-1`. `IMAGE_PROVIDER_TIMEOUT_SECONDS` defaults to 120.
+
+The application stores illustrations separately from original drawings. The authenticated AI page preview serves the saved illustration and lets families edit narration, dialogue and layout. Missing image credentials fail generation with a configuration message. The first-book access rules are unchanged.
+
+Provider credentials and a live endpoint were not established for this implementation. Live output review, style fidelity and measured runtime remain unverified.
+
 ## Internationalization (i18n)
 
 The application supports 7 languages:

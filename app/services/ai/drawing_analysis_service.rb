@@ -27,22 +27,16 @@ module AI
     private
 
     def analyze_drawing
-      image_data = download_image
-
       prompt = @prompt_builder.build_character_analysis_prompt
 
       response = @client.analyze_image(
-        image_data: image_data,
+        image_data: StringIO.new(@drawing.image.download),
+        media_type: @drawing.image.blob.content_type,
         prompt: prompt,
         max_tokens: 2000
       )
 
       parse_analysis_response(response[:text])
-    end
-
-    def download_image
-      # Download the image blob
-      @drawing.image.download
     end
 
     def parse_analysis_response(text)

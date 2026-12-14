@@ -57,7 +57,10 @@ Rails.application.routes.draw do
     resources :child_profiles, only: [] do
       resources :books, only: [] do
         resources :story_generations, only: [ :new, :create, :show ] do
-          resources :page_generations, only: [ :show, :update ]
+          resources :page_generations, only: [ :show, :update ] do
+            resource :image, only: :show, module: :page_generations
+            resource :retry, only: :create, module: :page_generations
+          end
         end
       end
     end
