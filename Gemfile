@@ -50,6 +50,7 @@ gem "thruster", require: false
 
 # Use Active Storage variants [https://guides.rubyonrails.org/active_storage_overview.html#transforming-images]
 gem "image_processing", "~> 2.0", ">= 2.0.3"
+gem "libpng"
 gem "ruby-vips", require: false
 
 # Rails Icons for server-side icon rendering
@@ -89,4 +90,5 @@ group :test do
   gem "capybara"
   gem "selenium-webdriver"
   gem "simplecov", ">= 0.22", require: false
+  gem "webmock", require: false
 end

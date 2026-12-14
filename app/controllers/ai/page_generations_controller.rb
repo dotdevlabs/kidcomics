@@ -2,45 +2,32 @@
 
 module AI
   class PageGenerationsController < ApplicationController
-    before_action :require_login
-    before_action :set_child_profile
-    before_action :set_book
-    before_action :set_story_generation
-    before_action :set_page_generation
+    include PageGenerationScoping
 
     def show
-      # Display the generated page with editable content
     end
 
     def update
-      if @page_generation.update(page_generation_params)
-        redirect_to ai_child_profile_book_story_generation_path(@child_profile, @book, @story_generation),
-                    notice: t("flash.ai.page_generations.updated")
+      if @page_generation.update_page_content(page_generation_params)
+        redirect_to page_preview_path, notice: t("flash.ai.page_generations.updated"), status: :see_other
       else
-        render :show, status: :unprocessable_entity
+        render :show, status: :unprocessable_content
       end
     end
 
     private
 
-    def set_child_profile
-      @child_profile = current_user.family_account.child_profiles.find(params[:child_profile_id])
-    end
-
-    def set_book
-      @book = @child_profile.books.find(params[:book_id])
-    end
-
-    def set_story_generation
-      @story_generation = @book.story_generations.find(params[:story_generation_id])
-    end
-
-    def set_page_generation
-      @page_generation = @story_generation.page_generations.find(params[:id])
-    end
-
     def page_generation_params
-      params.require(:page_generation).permit(:narration_text, dialogue_data: {})
+      content = params.require(:page_generation)
+      permitted = content.permit(:narration_text, :layout_type, dialogue_data: [ :character, :text ])
+      %i[narration_text layout_type].each do |field|
+        permitted[field] = nil if content.key?(field) && !content[field].is_a?(String)
+      end
+      if content.key?(:dialogue_data) && !(content[:dialogue_data].is_a?(Array) &&
+          content[:dialogue_data].all? { |row| row.is_a?(ActionController::Parameters) })
+        permitted[:dialogue_data] = nil
+      end
+      permitted
     end
   end
 end

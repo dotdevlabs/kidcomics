@@ -2,85 +2,80 @@
 
 module AI
   class PageGeneratorService
+    class ReferenceError < StandardError; end
+    class StorageError < StandardError; end
+
+    REFERENCE_CONTENT_TYPES = %w[image/png image/jpeg image/webp].freeze
+
     def initialize(page_generation:)
       @page_generation = page_generation
-      @story_generation = page_generation.story_generation
-      @client = AnthropicClientService.new
-      @prompt_builder = PromptBuilderService.new(story_generation: @story_generation)
     end
 
     def call
-      start_time = Time.current
-      @page_generation.update!(status: :generating)
-
-      page_content = generate_page_content
-      save_page_content(page_content)
-
-      generation_time = Time.current - start_time
-      @page_generation.mark_as_completed!(
-        generation_time: generation_time,
-        cost_cents: @page_generation.cost_cents || 0
-      )
-
-      @page_generation
-    rescue AnthropicClientService::APIError => e
-      @page_generation.mark_as_failed!("Page generation failed: #{e.message}")
-      Rails.logger.error("Page generation failed for page #{@page_generation.page_number}: #{e.message}")
-      raise
+      start_time = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+      references = original_artwork
+      renderer = ImageRenderClientService.new
+      response = generate_page_content
+      content = PageContent.parse!(response[:text])
+      bytes = renderer.render(prompt: content.illustration_prompt, reference_images: references)
+      image = RenderedPageImage.new(bytes)
+      store_page!(content, image, response, start_time)
     end
 
     private
 
+    def original_artwork
+      unless @page_generation.matching_story_book?
+        raise ReferenceError, "The page and story must belong to the same book."
+      end
+
+      ids = @page_generation.reference_drawing_ids
+      drawings = if ids.present?
+        @page_generation.reference_drawings.with_attached_image.to_a
+      else
+        @page_generation.book.drawings.joins(:image_attachment).with_attached_image
+          .limit(Rails.application.config.ai.max_reference_images).to_a
+      end
+
+      if ids.present? && (ids - drawings.map(&:id)).any?
+        raise ReferenceError, "Every reference drawing must belong to this book."
+      end
+      raise ReferenceError, "Add an original drawing to this book before rendering a page." if drawings.empty?
+
+      drawings.map do |drawing|
+        blob = drawing.image.blob
+        unless blob&.byte_size&.positive? && REFERENCE_CONTENT_TYPES.include?(blob.content_type)
+          raise ReferenceError, "Reference artwork must be uploaded as an original JPEG, PNG or WebP."
+        end
+
+        blob.open do |file|
+          { io: StringIO.new(file.read), filename: blob.filename.sanitized, content_type: blob.content_type }
+        end
+      end
+    rescue ActiveStorage::Error, SystemCallError, IOError
+      raise StorageError, "The original artwork could not be read from storage."
+    end
+
     def generate_page_content
-      scene_description = @page_generation.prompt
-
-      prompt = @prompt_builder.build_page_prompt(
-        page_number: @page_generation.page_number,
-        scene_description: scene_description
+      builder = PromptBuilderService.new(story_generation: @page_generation.story_generation)
+      prompt = builder.build_page_prompt(
+        page_number: @page_generation.page_number, scene_description: @page_generation.prompt
       )
-
-      response = @client.generate_text(
-        prompt: prompt,
-        max_tokens: 2000,
-        temperature: 0.7
-      )
-
-      # Track cost
-      cost_info = CostTrackerService.track_api_call(
-        generation: @page_generation,
-        input_tokens: response[:input_tokens],
-        output_tokens: response[:output_tokens]
-      )
-
-      parse_page_response(response[:text])
+      AnthropicClientService.new.generate_text(prompt: prompt, max_tokens: 2000, temperature: 0.7)
     end
 
-    def parse_page_response(text)
-      # Try to extract JSON from the response
-      json_match = text.match(/\{.*\}/m)
-      return nil unless json_match
-
-      JSON.parse(json_match[0])
-    rescue JSON::ParserError => e
-      Rails.logger.error("Failed to parse page response: #{e.message}")
-      # Return a basic structure if parsing fails
-      {
-        "narration" => text.truncate(500),
-        "dialogue" => [],
-        "panel_layout" => { "type" => "full_page" },
-        "illustration_prompt" => "Scene from a children's story"
-      }
-    end
-
-    def save_page_content(page_content)
-      return unless page_content
-
-      @page_generation.update!(
-        narration_text: page_content["narration"],
-        dialogue_data: page_content["dialogue"] || [],
-        panel_layout: page_content["panel_layout"] || {},
-        prompt: page_content["illustration_prompt"]
+    def store_page!(content, image, response, start_time)
+      # Upload first. An attachment assigned from an IO uploads after the record commits.
+      blob = image.upload!
+      cost = CostTrackerService.calculate_cost(input_tokens: response[:input_tokens], output_tokens: response[:output_tokens])
+      @page_generation.mark_as_completed!(
+        content: content,
+        image_blob: blob,
+        generation_time: Process.clock_gettime(Process::CLOCK_MONOTONIC) - start_time,
+        cost_cents: @page_generation.cost_cents.to_i + cost
       )
+    rescue ActiveRecord::RecordInvalid, ActiveStorage::Error, SystemCallError, IOError
+      raise StorageError, "The rendered page could not be saved. Check illustration storage and try again."
     end
   end
 end

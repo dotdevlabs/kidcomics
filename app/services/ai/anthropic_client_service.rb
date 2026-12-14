@@ -42,7 +42,7 @@ module AI
       create_message(parameters, extra_body: { temperature: temperature })
     end
 
-    def analyze_image(image_data:, prompt:, max_tokens: nil)
+    def analyze_image(image_data:, prompt:, max_tokens: nil, media_type: "image/jpeg")
       max_tokens ||= Rails.application.config.ai.default_max_tokens
 
       # Convert image to base64 if needed
@@ -60,7 +60,7 @@ module AI
               type: "image",
               source: {
                 type: "base64",
-                media_type: "image/jpeg",
+                media_type: media_type,
                 data: image_base64
               }
             },

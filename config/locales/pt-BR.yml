@@ -111,14 +111,20 @@ pt-BR:
     page_generations:
       show:
         back: Voltar à Geração de História
-        cancel: Cancelar
+        character_label: Personagem
         dialogue_label: Diálogo
-        illustration_prompt_label: Prompt de Ilustração
+        full_page: Página inteira
+        illustration_alt: Ilustração da página %{number}
+        illustration_unavailable: A ilustração salva não está disponível.
+        layout_label: Layout
         narration_label: Narração
-        no_dialogue: Sem diálogo para esta página.
         page_title: Página %{number}
-        regenerate: Regenerar Página
-        save: Salvar Alterações
+        rendering: Criando a ilustração…
+        retry: Tentar ilustração novamente
+        save: Salvar alterações
+        speech_label: Fala
+        split_horizontal: Divisão horizontal
+        split_vertical: Divisão vertical
     story_generations:
       new:
         add_drawings: Adicionar Desenhos
@@ -126,9 +132,8 @@ pt-BR:
         generate: Gerar História
         how_1: A IA analisa seus desenhos para identificar personagens e estilo artístico
         how_2: Gera uma história baseada na sua descrição
-        how_3: Cria páginas ilustradas com diálogos e narração
-        how_4: Você pode editar e regenerar qualquer página após a geração
-        how_5: A geração geralmente leva de 2 a 5 minutos
+        how_3: Cria uma página ilustrada com diálogo e narração
+        how_4: Você pode editar a página depois de gerá-la
         how_title: Como funciona
         no_drawings_body: Você precisa enviar pelo menos um desenho antes de gerar
           uma história.
@@ -156,8 +161,8 @@ pt-BR:
         outline_title: Esboço da História
         page_number: Página %{number}
         pages_title: Páginas Geradas
+        preview: Abrir página
         progress: Progresso
-        regenerate: Regenerar
         retry: Tentar Novamente
         status_title: Status da Geração
         title: Geração de História

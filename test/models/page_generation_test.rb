@@ -46,7 +46,7 @@ class PageGenerationTest < ActiveSupport::TestCase
     @page_generation.update!(status: :generating)
     assert @page_generation.status_generating?
 
-    @page_generation.update!(status: :completed)
+    complete_page(@page_generation)
     assert @page_generation.status_completed?
 
     @page_generation.update!(status: :failed)
@@ -54,7 +54,7 @@ class PageGenerationTest < ActiveSupport::TestCase
   end
 
   test "mark_as_completed! should update status, generation_time, and cost" do
-    @page_generation.mark_as_completed!(generation_time: 10.5, cost_cents: 150)
+    complete_page(@page_generation)
 
     assert @page_generation.status_completed?
     assert_equal 10.5, @page_generation.generation_time_seconds
@@ -89,8 +89,9 @@ class PageGenerationTest < ActiveSupport::TestCase
       story_generation: @story_generation,
       book: @book,
       page_number: 2,
-      status: :completed
+      status: :pending
     )
+    complete_page(completed)
     pending = PageGeneration.create!(
       story_generation: @story_generation,
       book: @book,
@@ -113,8 +114,9 @@ class PageGenerationTest < ActiveSupport::TestCase
       story_generation: @story_generation,
       book: @book,
       page_number: 3,
-      status: :completed
+      status: :pending
     )
+    complete_page(completed)
 
     assert_includes PageGeneration.status_failed, failed
     assert_not_includes PageGeneration.status_failed, completed
@@ -138,5 +140,44 @@ class PageGenerationTest < ActiveSupport::TestCase
     assert_equal 1, pages.first.page_number
     assert_equal 2, pages.second.page_number
     assert_equal 3, pages.third.page_number
+  end
+
+  test "completion requires an uploaded and decodable image" do
+    @page_generation.assign_attributes(
+      status: :completed, dialogue_data: [], panel_layout: { "type" => "full_page" }, prompt: "A forest"
+    )
+    assert_not @page_generation.valid?
+
+    [ "", "not an image" ].each do |bytes|
+      @page_generation.rendered_image = ActiveStorage::Blob.create_and_upload!(
+        io: StringIO.new(bytes), filename: "page.png", content_type: "image/png",
+        identify: false, service_name: RenderedPageImage::SERVICE_NAME
+      )
+      assert_not @page_generation.valid?
+      assert_includes @page_generation.errors[:rendered_image], "is invalid"
+    end
+  end
+
+  test "a page accepts only references from its story's book" do
+    other_book = @book.child_profile.books.create!(title: "Another book")
+    drawing = other_book.drawings.create!
+    @page_generation.reference_drawing_ids = [ drawing.id ]
+    assert_not @page_generation.valid?
+    assert_includes @page_generation.errors[:reference_drawing_ids], "is invalid"
+
+    @page_generation.book = other_book
+    assert_not @page_generation.valid?
+    assert_includes @page_generation.errors[:book], "is invalid"
+  end
+
+  private
+
+  def complete_page(page)
+    content = PageContent.new(
+      "narration" => "Once upon a time", "dialogue" => [],
+      "panel_layout" => { "type" => "full_page" }, "illustration_prompt" => "A forest"
+    )
+    image = RenderedPageImage.new(file_fixture("rendered_page.png").binread)
+    page.mark_as_completed!(content: content, image_blob: image.upload!, generation_time: 10.5, cost_cents: 150)
   end
 end

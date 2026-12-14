@@ -16,6 +16,7 @@ class StoryGeneration < ApplicationRecord
 
   validates :book, presence: true
   validates :status, presence: true
+  validate :validate_page_completion, if: :status_completed?
 
   scope :recent, -> { order(created_at: :desc) }
   scope :completed, -> { where(status: :completed) }
@@ -27,7 +28,7 @@ class StoryGeneration < ApplicationRecord
   end
 
   def completed_pages
-    page_generations.status_completed.count
+    page_generations.with_rendered_output.count
   end
 
   def failed_pages
@@ -41,7 +42,7 @@ class StoryGeneration < ApplicationRecord
   end
 
   def mark_as_completed!
-    update!(status: :completed, completed_at: Time.current)
+    update!(status: :completed, completed_at: Time.current, error_message: nil)
   end
 
   def mark_as_failed!(error_message)
@@ -49,10 +50,25 @@ class StoryGeneration < ApplicationRecord
   end
 
   def all_pages_completed?
-    page_generations.any? && page_generations.all?(&:status_completed?)
+    pages = page_generations.with_attached_rendered_image.to_a
+    pages.present? && pages.all?(&:complete_output?)
+  end
+
+  def resume_page_generation!
+    with_lock do
+      if status_failed? || status_completed?
+        update!(status: :generating_illustrations, completed_at: nil, error_message: nil)
+      end
+    end
   end
 
   def has_failures?
     page_generations.status_failed.any?
+  end
+
+  private
+
+  def validate_page_completion
+    errors.add(:page_generations, :invalid) unless all_pages_completed?
   end
 end

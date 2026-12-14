@@ -107,18 +107,18 @@ module AI
         #{user_prompt}
 
         ## Your Task
-        Create a story outline for a 4-8 page children's book that:
+        Create a complete children's story outline for exactly one illustrated page that:
         1. Incorporates the characters from the child's drawings
         2. Follows the user's story direction
         3. Is age-appropriate and engaging
         4. Has a clear beginning, middle, and end
-        5. Includes opportunities for illustration on each page
+        5. Includes one scene suitable for illustration
 
         Return your response in JSON format:
 
         {
           "title": "Suggested story title",
-          "total_pages": 6,
+          "total_pages": 1,
           "outline": "Brief story summary",
           "pages": [
             {

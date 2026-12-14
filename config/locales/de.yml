@@ -113,14 +113,20 @@ de:
     page_generations:
       show:
         back: Zurück zur Geschichtengenerierung
-        cancel: Abbrechen
+        character_label: Figur
         dialogue_label: Dialog
-        illustration_prompt_label: Illustrationsanweisung
+        full_page: Ganze Seite
+        illustration_alt: Illustration für Seite %{number}
+        illustration_unavailable: Die gespeicherte Illustration ist nicht verfügbar.
+        layout_label: Layout
         narration_label: Erzählung
-        no_dialogue: Kein Dialog für diese Seite.
         page_title: Seite %{number}
-        regenerate: Seite neu generieren
+        rendering: Die Illustration wird erstellt …
+        retry: Illustration erneut versuchen
         save: Änderungen speichern
+        speech_label: Dialogzeile
+        split_horizontal: Horizontale Teilung
+        split_vertical: Vertikale Teilung
     story_generations:
       new:
         add_drawings: Zeichnungen hinzufügen
@@ -128,9 +134,8 @@ de:
         generate: Geschichte generieren
         how_1: KI analysiert Ihre Zeichnungen, um Charaktere und Kunststil zu identifizieren
         how_2: Generiert eine Geschichte basierend auf Ihrer Beschreibung
-        how_3: Erstellt illustrierte Seiten mit Dialogen und Erzählung
-        how_4: Sie können jede Seite nach der Generierung bearbeiten und neu generieren
-        how_5: Die Generierung dauert in der Regel 2-5 Minuten
+        how_3: Erstellt eine illustrierte Seite mit Dialog und Erzählung
+        how_4: Sie können die Seite nach der Generierung bearbeiten
         how_title: So funktioniert es
         no_drawings_body: Sie müssen mindestens eine Zeichnung hochladen, bevor Sie
           eine Geschichte generieren können.
@@ -159,8 +164,8 @@ de:
         outline_title: Handlungsübersicht
         page_number: Seite %{number}
         pages_title: Generierte Seiten
+        preview: Seite öffnen
         progress: Fortschritt
-        regenerate: Neu generieren
         retry: Generierung erneut versuchen
         status_title: Generierungsstatus
         title: Geschichtengenerierung

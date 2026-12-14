@@ -1,64 +1,77 @@
 <div class="max-w-4xl mx-auto p-6">
-  <div class="mb-6">
-    <%= link_to ai_child_profile_book_story_generation_path(@child_profile, @book, @story_generation),
-        class: "inline-flex items-center text-sm text-gray-600 hover:text-gray-900 mb-4" do %>
-      <%= icon "arrow-left", class: "w-4 h-4 mr-2" %>
-      <%= t('.back') %>
-    <% end %>
+  <%= link_to ai_child_profile_book_story_generation_path(@child_profile, @book, @story_generation),
+      class: "inline-flex items-center text-sm text-gray-600 hover:text-gray-900 mb-4" do %>
+    <%= icon "arrow-left", class: "w-4 h-4 mr-2" %>
+    <%= t('.back') %>
+  <% end %>
+  <h1 class="mb-6 text-3xl font-bold text-gray-900"><%= t('.page_title', number: @page_generation.page_number) %></h1>
 
-    <h1 class="text-3xl font-bold text-gray-900"><%= t('.page_title', number: @page_generation.page_number) %></h1>
-  </div>
+  <% if !@page_generation.status_completed? || !@page_generation.rendered_image.attached? %>
+    <div class="mb-6 rounded-lg bg-gray-50 p-4">
+      <% if @page_generation.status_failed? %>
+        <p role="alert" class="text-red-700"><%= @page_generation.error_message %></p>
+      <% elsif @page_generation.status_completed? %>
+        <p><%= t('.illustration_unavailable') %></p>
+      <% else %>
+        <p><%= t('.rendering') %></p>
+      <% end %>
+      <% if @page_generation.can_retry? %>
+        <%= button_to t('.retry'),
+            ai_child_profile_book_story_generation_page_generation_retry_path(@child_profile, @book, @story_generation, @page_generation),
+            class: "mt-3 rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white" %>
+      <% end %>
+    </div>
+  <% end %>
 
-  <div class="bg-white shadow rounded-lg p-6">
+  <% if @page_generation.errors.any? %>
+    <ul role="alert" class="mb-6 rounded-lg bg-red-50 p-4 text-red-700">
+      <% @page_generation.errors.full_messages.each do |message| %>
+        <li><%= message %></li>
+      <% end %>
+    </ul>
+  <% end %>
+
+  <% if @page_generation.rendered_image.attached? %>
+    <%= image_tag ai_child_profile_book_story_generation_page_generation_image_path(@child_profile, @book, @story_generation, @page_generation),
+        alt: t('.illustration_alt', number: @page_generation.page_number),
+        class: "mx-auto mb-6 max-h-[70vh] max-w-full rounded-lg object-contain" %>
+
     <%= form_with model: @page_generation,
         url: ai_child_profile_book_story_generation_page_generation_path(@child_profile, @book, @story_generation, @page_generation),
         method: :patch,
-        class: "space-y-6" do |form| %>
-
+        class: "space-y-6 rounded-lg bg-white p-6 shadow" do |form| %>
       <div>
-        <%= form.label :narration_text, t('.narration_label'), class: "block text-sm font-medium text-gray-700 mb-2" %>
-        <%= form.text_area :narration_text,
-            rows: 4,
-            class: "w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent" %>
+        <%= form.label :narration_text, t('.narration_label'), class: "mb-2 block text-sm font-medium text-gray-700" %>
+        <%= form.text_area :narration_text, rows: 4, required: true, maxlength: PageContent::MAX_NARRATION_LENGTH,
+            class: "w-full rounded-lg border border-gray-300 px-3 py-2" %>
       </div>
 
-      <div>
-        <label class="block text-sm font-medium text-gray-700 mb-2"><%= t('.dialogue_label') %></label>
-        <div class="space-y-2">
-          <% if @page_generation.dialogue_data.present? %>
-            <% @page_generation.dialogue_data.each_with_index do |dialogue, index| %>
-              <div class="bg-gray-50 rounded-lg p-3">
-                <div class="font-medium text-sm text-gray-700 mb-1"><%= dialogue["character"] %></div>
-                <div class="text-gray-600">"<%= dialogue["text"] %>"</div>
-              </div>
-            <% end %>
-          <% else %>
-            <p class="text-sm text-gray-500"><%= t('.no_dialogue') %></p>
-          <% end %>
-        </div>
-      </div>
-
-      <% if @page_generation.prompt.present? %>
-        <div>
-          <label class="block text-sm font-medium text-gray-700 mb-2"><%= t('.illustration_prompt_label') %></label>
-          <div class="bg-gray-50 rounded-lg p-3 text-sm text-gray-700">
-            <%= @page_generation.prompt %>
+      <fieldset class="space-y-3">
+        <legend class="mb-2 text-sm font-medium text-gray-700"><%= t('.dialogue_label') %></legend>
+        <% rows = @page_generation.dialogue_data.is_a?(Array) ? @page_generation.dialogue_data : [] %>
+        <% (rows.grep(Hash) + [{}]).each_with_index do |row, index| %>
+          <div class="grid gap-2 rounded-lg bg-gray-50 p-3 sm:grid-cols-[1fr_2fr]">
+            <div>
+              <%= label_tag "dialogue_character_#{index}", t('.character_label'), class: "block text-sm text-gray-700" %>
+              <%= text_field_tag "page_generation[dialogue_data][][character]", row["character"],
+                  id: "dialogue_character_#{index}", class: "w-full rounded-lg border border-gray-300 px-3 py-2" %>
+            </div>
+            <div>
+              <%= label_tag "dialogue_text_#{index}", t('.speech_label'), class: "block text-sm text-gray-700" %>
+              <%= text_field_tag "page_generation[dialogue_data][][text]", row["text"],
+                  id: "dialogue_text_#{index}", class: "w-full rounded-lg border border-gray-300 px-3 py-2" %>
+            </div>
           </div>
-        </div>
-      <% end %>
+        <% end %>
+      </fieldset>
 
-      <div class="flex items-center justify-between pt-4 border-t">
-        <%= link_to t('.cancel'), ai_child_profile_book_story_generation_path(@child_profile, @book, @story_generation),
-            class: "px-4 py-2 text-sm font-medium text-gray-700 hover:text-gray-900" %>
-        <div class="space-x-3">
-          <%= button_to t('.regenerate'),
-              regenerate_ai_child_profile_book_story_generation_page_generation_path(@child_profile, @book, @story_generation, @page_generation),
-              method: :post,
-              class: "inline-block px-4 py-2 text-sm font-medium text-blue-600 hover:text-blue-700" %>
-          <%= form.submit t('.save'),
-              class: "px-6 py-3 bg-blue-600 text-white font-medium rounded-lg hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 transition-colors" %>
-        </div>
+      <div>
+        <%= form.label :layout_type, t('.layout_label'), class: "mb-2 block text-sm font-medium text-gray-700" %>
+        <%= form.select :layout_type, [[t('.full_page'), 'full_page'], [t('.split_horizontal'), 'split_horizontal'], [t('.split_vertical'), 'split_vertical']],
+            {}, class: "rounded-lg border border-gray-300 px-3 py-2" %>
       </div>
+
+      <%= form.submit t('.save'), class: "rounded-lg bg-blue-600 px-6 py-3 font-medium text-white hover:bg-blue-700" %>
     <% end %>
-  </div>
+  <% end %>
 </div>
