@@ -166,6 +166,7 @@ de:
         title: Geschichtengenerierung
   books:
     drawing:
+      '0': 0 Zeichnungen
       one: 1 Zeichnung
       other: "%{count} Zeichnungen"
     edit_modes:
@@ -281,6 +282,7 @@ de:
         zu machen, oder schließen Sie jetzt Ihre Kontoeinrichtung ab, um unbegrenzte
         Bücher und Funktionen freizuschalten!
       onboarding_title:
+        '0': Toller Start! Sie haben 0 Seiten hinzugefügt
         one: Toller Start! Sie haben 1 Seite hinzugefügt
         other: Toller Start! Sie haben %{count} Seiten hinzugefügt
       subtitle: Zeichnungen für "%{title}" bearbeiten oder löschen

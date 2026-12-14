@@ -163,6 +163,7 @@ pt-BR:
         title: Geração de História
   books:
     drawing:
+      '0': 0 desenhos
       one: 1 desenho
       other: "%{count} desenhos"
     edit_modes:
@@ -276,6 +277,7 @@ pt-BR:
         ou complete agora a configuração da sua conta para desbloquear livros e recursos
         ilimitados!
       onboarding_title:
+        '0': Ótimo Começo! Você Adicionou 0 Páginas
         one: Ótimo Começo! Você Adicionou 1 Página
         other: Ótimo Começo! Você Adicionou %{count} Páginas
       subtitle: Editar ou excluir desenhos de "%{title}"

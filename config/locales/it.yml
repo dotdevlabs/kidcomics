@@ -163,6 +163,7 @@ it:
         title: Generazione storia
   books:
     drawing:
+      '0': 0 disegni
       one: 1 disegno
       other: "%{count} disegni"
     edit_modes:
@@ -276,6 +277,7 @@ it:
         oppure completa subito la configurazione del tuo account per sbloccare libri
         e funzionalità illimitate!
       onboarding_title:
+        '0': Ottimo inizio! Hai aggiunto 0 pagine
         one: Ottimo inizio! Hai aggiunto 1 pagina
         other: Ottimo inizio! Hai aggiunto %{count} pagine
       subtitle: Modifica o elimina disegni per "%{title}"
