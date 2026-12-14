@@ -161,6 +161,7 @@ en:
         title: Story Generation
   books:
     drawing:
+      '0': 0 drawings
       one: 1 drawing
       other: "%{count} drawings"
     edit_modes:
@@ -273,6 +274,7 @@ en:
       onboarding_body: Keep adding pages to bring your story to life, or complete
         your account setup now to unlock unlimited books and features!
       onboarding_title:
+        '0': Great Start! You've Added 0 Pages
         one: Great Start! You've Added 1 Page
         other: Great Start! You've Added %{count} Pages
       subtitle: Edit or delete drawings for "%{title}"

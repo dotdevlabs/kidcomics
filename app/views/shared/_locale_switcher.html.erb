@@ -3,6 +3,13 @@
     <%= button_to user_locale_path, method: :post,
         params: { locale: locale },
         class: "px-2 py-1 text-sm rounded #{ I18n.locale == locale ? 'bg-purple-600 text-white' : 'text-gray-600 hover:bg-gray-100' }" do %>
+      <%# i18n-tasks-use t("locales.en") %>
+      <%# i18n-tasks-use t("locales.es") %>
+      <%# i18n-tasks-use t("locales.fr") %>
+      <%# i18n-tasks-use t("locales.pt-BR") %>
+      <%# i18n-tasks-use t("locales.pt-PT") %>
+      <%# i18n-tasks-use t("locales.de") %>
+      <%# i18n-tasks-use t("locales.it") %>
       <%= t("locales.#{locale}") %>
     <% end %>
   <% end %>

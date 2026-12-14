@@ -166,6 +166,7 @@ fr:
         title: Génération d'histoire
   books:
     drawing:
+      '0': 1 dessin
       one: 1 dessin
       other: "%{count} dessins"
     edit_modes:
@@ -281,6 +282,7 @@ fr:
         ou finalisez maintenant votre compte pour débloquer des livres et fonctionnalités
         illimités !
       onboarding_title:
+        '0': Excellent début ! Vous avez ajouté 1 page
         one: Excellent début ! Vous avez ajouté 1 page
         other: Excellent début ! Vous avez ajouté %{count} pages
       subtitle: Modifier ou supprimer des dessins pour "%{title}"

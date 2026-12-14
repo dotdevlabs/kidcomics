@@ -164,6 +164,7 @@ es:
         title: Generación de historia
   books:
     drawing:
+      '0': 0 dibujos
       one: 1 dibujo
       other: "%{count} dibujos"
     edit_modes:
@@ -274,6 +275,7 @@ es:
       onboarding_body: "¡Sigue añadiendo páginas para dar vida a tu historia, o completa
         la configuración de tu cuenta ahora para desbloquear libros y funciones ilimitadas!"
       onboarding_title:
+        '0': "¡Gran inicio! Has añadido 0 páginas"
         one: "¡Gran inicio! Has añadido 1 página"
         other: "¡Gran inicio! Has añadido %{count} páginas"
       subtitle: Editar o eliminar dibujos de "%{title}"
