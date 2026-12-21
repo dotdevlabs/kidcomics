@@ -23,7 +23,7 @@ gem "jbuilder"
 gem "bcrypt", "~> 3.1.7"
 
 # AI service integration
-gem "anthropic", "~> 2.17"
+gem "anthropic", "~> 2.22"
 
 # Email delivery via Postmark
 gem "postmark-rails"
