@@ -30,6 +30,8 @@ gem "postmark-rails"
 
 # Passwordless authentication with magic links
 gem "nopassword"
+# NoPassword 1.0.1 pins JWT 2.x for Apple OAuth. Email magic links do not use JWT.
+override "jwt", version: "~> 3.3.1"
 
 # Windows does not include zoneinfo files, so bundle the tzinfo-data gem
 gem "tzinfo-data", platforms: %i[ windows jruby ]
